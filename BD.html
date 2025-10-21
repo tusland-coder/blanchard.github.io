@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculateur de Moyennes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .config-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .config-section h3 {
+            color: #495057;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="email"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .student-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .student-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .grade-input-group {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .average-display {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Calculateur de Moyennes</h1>
+        
+        <div class="config-section">
+            <h3>⚙️ Configuration Google Sheets</h3>
+            <div class="form-group">
+                <label>URL du Script Google Apps (Web App URL)</label>
+                <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec">
+            </div>
+            <p style="font-size: 12px; color: #6c757d; margin-top: 10px;">
+                📝 Collez ici l'URL de déploiement de votre Web App Google Apps Script
+            </p>
+        </div>
+
+        <div id="studentsContainer"></div>
+
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="addStudent()">➕ Ajouter un étudiant</button>
+            <button class="btn btn-success" onclick="saveAllToSheets()">💾 Sauvegarder dans Google Sheets</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 10px; color: #667eea;">Envoi en cours...</p>
+        </div>
+
+        <div class="status-message" id="statusMessage"></div>
+    </div>
+
+    <script>
+        let studentCount = 0;
+        let students = [];
+
+        function addStudent() {
+            studentCount++;
+            const studentId = `student-${studentCount}`;
+            
+            const studentCard = document.createElement('div');
+            studentCard.className = 'student-card';
+            studentCard.id = studentId;
+            studentCard.innerHTML = `
+                <div class="student-header">
+                    <h3>Étudiant ${studentCount}</h3>
+                    <button class="btn btn-danger btn-small" onclick="removeStudent('${studentId}')">❌ Supprimer</button>
+                </div>
+                <div class="form-group">
+                    <label>Nom complet</label>
+                    <input type="text" class="student-name" placeholder="Ex: Jean Dupont">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" class="student-email" placeholder="etudiant@example.com">
+                </div>
+                <div class="grades-container">
+                    <label>Notes (Matière et Note)</label>
+                    <div class="grade-inputs">
+                        <div class="grade-input-group">
+                            <input type="text" class="subject-name" placeholder="Matière">
+                            <input type="number" class="grade-value" placeholder="Note" min="0" max="20" step="0.01">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-small" style="margin-top: 10px;" onclick="addGradeInput('${studentId}')">➕ Ajouter une note</button>
+                </div>
+                <button class="btn btn-primary" style="margin-top: 15px; width: 100%;" onclick="calculateAverage('${studentId}')">🧮 Calculer la moyenne</button>
+                <div class="average-display" style="display: none;">
+                    Moyenne: <span class="average-value">0</span>/20
+                </div>
+            `;
+            
+            document.getElementById('studentsContainer').appendChild(studentCard);
+        }
+
+        function removeStudent(studentId) {
+            const element = document.getElementById(studentId);
+            if (element) {
+                element.remove();
+            }
+        }
+
+        function addGradeInput(studentId) {
+            const student = document.getElementById(studentId);
+            const gradeInputs = student.querySelector('.grade-inputs');
+            
+            const newGradeGroup = document.createElement('div');
+            newGradeGroup.className = 'grade-input-group';
+            newGradeGroup.innerHTML = `
+                <input type="text" class="subject-name" placeholder="Matière">
+                <input type="number" class="grade-value" placeholder="Note" min="0" max="20" step="0.01">
+            `;
+            
+            gradeInputs.appendChild(newGradeGroup);
+        }
+
+        function calculateAverage(studentId) {
+            const student = document.getElementById(studentId);
+            const gradeValues = student.querySelectorAll('.grade-value');
+            
+            let total = 0;
+            let count = 0;
+            
+            gradeValues.forEach(input => {
+                const value = parseFloat(input.value);
+                if (!isNaN(value) && value >= 0) {
+                    total += value;
+                    count++;
+                }
+            });
+            
+            if (count === 0) {
+                alert('Veuillez entrer au moins une note valide!');
+                return;
+            }
+            
+            const average = (total / count).toFixed(2);
+            const averageDisplay = student.querySelector('.average-display');
+            const averageValue = student.querySelector('.average-value');
+            
+            averageValue.textContent = average;
+            averageDisplay.style.display = 'block';
+        }
+
+        function showStatus(message, isError = false) {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.textContent = message;
+            statusDiv.className = `status-message ${isError ? 'status-error' : 'status-success'}`;
+            statusDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function saveAllToSheets() {
+            const scriptUrl = document.getElementById('scriptUrl').value.trim();
+            
+            if (!scriptUrl) {
+                alert('⚠️ Veuillez entrer l\'URL du script Google Apps!');
+                return;
+            }
+
+            const studentCards = document.querySelectorAll('.student-card');
+            
+            if (studentCards.length === 0) {
+                alert('⚠️ Aucun étudiant à sauvegarder!');
+                return;
+            }
+
+            const studentsData = [];
+            
+            studentCards.forEach(card => {
+                const name = card.querySelector('.student-name').value.trim();
+                const email = card.querySelector('.student-email').value.trim();
+                const averageDisplay = card.querySelector('.average-display');
+                
+                if (!name) {
+                    return;
+                }
+                
+                const averageValue = averageDisplay.style.display !== 'none' 
+                    ? card.querySelector('.average-value').textContent 
+                    : 'Non calculée';
+                
+                const gradeInputGroups = card.querySelectorAll('.grade-input-group');
+                const grades = [];
+                
+                gradeInputGroups.forEach(group => {
+                    const subject = group.querySelector('.subject-name').value.trim();
+                    const grade = group.querySelector('.grade-value').value;
+                    
+                    if (subject && grade) {
+                        grades.push({ subject, grade: parseFloat(grade) });
+                    }
+                });
+                
+                studentsData.push({
+                    name,
+                    email,
+                    average: averageValue,
+                    grades,
+                    date: new Date().toLocaleString('fr-FR')
+                });
+            });
+
+            if (studentsData.length === 0) {
+                alert('⚠️ Aucune donnée valide à sauvegarder!');
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            
+            console.log('Envoi des données:', studentsData);
+            console.log('URL:', scriptUrl);
+
+            // Première tentative avec CORS
+            fetch(scriptUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ students: studentsData }),
+                redirect: 'follow'
+            })
+            .then(response => {
+                console.log('Réponse reçue:', response);
+                return response.text();
+            })
+            .then(text => {
+                document.getElementById('loading').style.display = 'none';
+                console.log('Texte de réponse:', text);
+                
+                try {
+                    const data = JSON.parse(text);
+                    if (data.status === 'success') {
+                        showStatus(`✅ ${data.processed || studentsData.length} étudiant(s) sauvegardé(s) avec succès!`, false);
+                    } else {
+                        showStatus(`⚠️ ${data.message}`, true);
+                    }
+                } catch (e) {
+                    showStatus(`✅ ${studentsData.length} étudiant(s) envoyé(s). Vérifiez votre Google Sheet.`, false);
+                }
+            })
+            .catch(err => {
+                console.log('Erreur:', err);
+                // Deuxième tentative en mode no-cors
+                fetch(scriptUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ students: studentsData })
+                })
+                .then(() => {
+                    document.getElementById('loading').style.display = 'none';
+                    showStatus(`✅ ${studentsData.length} étudiant(s) envoyé(s). Vérifiez votre Google Sheet et vos emails.`, false);
+                })
+                .catch(err2 => {
+                    document.getElementById('loading').style.display = 'none';
+                    showStatus('❌ Erreur d\'envoi. Vérifiez l\'URL du script.', true);
+                    console.error('Erreur finale:', err2);
+                });
+            });
+        }
+
+        addStudent();
+    </script>
+</body>
+</html>
